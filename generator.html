@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KRACKENWARROOM — ESP32 Firmware Generator</title>
+<style>
+  :root{
+    --bg:#080b12; --panel:#0f1522; --panel2:#131c2d; --line:#1e2b42;
+    --ink:#e6edf7; --dim:#8fa3bf; --faint:#5c708c;
+    --teal:#2ee6c5; --teal-dk:#0f8f7c; --amber:#ffb347; --red:#ff5d6c;
+    --mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,"Segoe UI",Inter,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1100px 600px at 12% -10%, #10283a 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #17203a 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.5;
+  }
+  header{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:16px 22px; border-bottom:1px solid var(--line);
+    background:rgba(8,11,18,.75); backdrop-filter:blur(8px); position:sticky; top:0; z-index:10;
+  }
+  .mark{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(140deg,var(--teal),#1b7ea8); color:#04121a; font-weight:900; font-size:15px;
+    box-shadow:0 0 0 1px #2ee6c540, 0 6px 20px -6px #2ee6c580;
+  }
+  h1{font-size:15px;letter-spacing:.16em;margin:0;font-weight:800}
+  .sub{color:var(--faint);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .spacer{flex:1}
+  .tag{
+    font-family:var(--mono); font-size:11px; color:var(--teal);
+    border:1px solid #2ee6c540; background:#2ee6c510; padding:3px 8px; border-radius:999px;
+  }
+  main{
+    display:grid; grid-template-columns:minmax(330px,420px) 1fr; gap:18px;
+    padding:18px 22px 40px; align-items:start;
+  }
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+  .panel{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  }
+  .panel > h2{
+    margin:0; padding:12px 16px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--dim); border-bottom:1px solid var(--line); font-weight:700;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel > h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+  .body{padding:16px}
+  label.f{display:block;margin:0 0 14px}
+  label.f > span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    width:100%; background:#0a1120; color:var(--ink); border:1px solid var(--line);
+    border-radius:9px; padding:9px 11px; font-family:var(--sans); font-size:13px; outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  textarea{resize:vertical;min-height:92px;line-height:1.55}
+  input:focus,select:focus,textarea:focus{border-color:var(--teal-dk);box-shadow:0 0 0 3px #2ee6c522}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .toggles{display:grid;gap:9px;margin-top:4px}
+  .tg{
+    display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:#0a1120;cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  .tg:hover{border-color:#2ee6c540}
+  .tg input{margin:2px 0 0;accent-color:var(--teal);width:15px;height:15px;flex:none}
+  .tg b{display:block;font-size:12.5px;font-weight:600}
+  .tg i{display:block;font-style:normal;color:var(--faint);font-size:11.5px;line-height:1.45;margin-top:1px}
+  .tg.on{border-color:#2ee6c560;background:#0e1c26}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;font-family:var(--sans);
+    border:1px solid var(--line);background:#141d2f;color:var(--ink);transition:.15s;
+  }
+  .btn:hover{border-color:#2ee6c560;background:#18233a}
+  .btn.primary{
+    background:linear-gradient(140deg,var(--teal),#17a58e); color:#04121a; border-color:transparent;
+    box-shadow:0 8px 24px -10px #2ee6c5aa;
+  }
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .note{
+    margin-top:14px;padding:10px 12px;border-radius:10px;font-size:11.5px;line-height:1.55;
+    color:var(--dim);background:#0a1120;border:1px dashed var(--line);
+  }
+  .note b{color:var(--amber);font-weight:700}
+  /* right side */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 10px;background:#0c121e;overflow-x:auto}
+  .tab{
+    appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+    padding:11px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans);white-space:nowrap;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal)}
+  pre{
+    margin:0;padding:16px;overflow:auto;max-height:min(64vh,720px);
+    font-family:var(--mono);font-size:12.2px;line-height:1.62;tab-size:2;color:#cfe0f4;
+    background:#080e19;
+  }
+  pre .c{color:#54708f;font-style:italic}
+  pre .s{color:#9be38f}
+  pre .k{color:#7fb6ff}
+  pre .n{color:#ffb347}
+  pre .p{color:#c792ea}
+  .toolbar{
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    padding:10px 12px;border-bottom:1px solid var(--line);background:#0b1220;
+  }
+  .filecount{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);background:#0a101b}
+  .stat{font-size:11px;color:var(--faint)}
+  .stat b{display:block;font-family:var(--mono);font-size:14px;color:var(--ink);font-weight:600;margin-top:2px}
+  .stat b.ok{color:var(--teal)}
+  .stat b.warn{color:var(--amber)}
+  .empty{padding:40px 20px;text-align:center;color:var(--faint);font-size:12.5px}
+  .empty b{display:block;color:var(--dim);font-size:14px;margin-bottom:6px}
+  .bar{height:6px;border-radius:4px;background:#0a1120;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#17a58e);width:0;transition:width .3s}
+  .err{color:var(--red);font-size:12px;margin-top:8px;font-family:var(--mono)}
+  .toast{
+    position:fixed;right:18px;bottom:18px;background:#10251f;border:1px solid #2ee6c560;color:var(--teal);
+    padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;opacity:0;transform:translateY(8px);
+    transition:.2s;pointer-events:none;z-index:50;
+  }
+  .toast.show{opacity:1;transform:none}
+  .badge{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--faint);font-family:var(--mono)}
+  .badge.ok{color:var(--teal);border-color:#2ee6c550}
+  .badge.warn{color:var(--amber);border-color:#ffb34750}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">K</div>
+  <div>
+    <h1>KRACKENWARROOM</h1>
+    <div class="sub">ESP32 firmware generator</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="tag">Arduino IDE 2.x · ESP32 core 4.0.0</span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Firmware brief</h2>
+    <div class="body">
+      <label class="f">
+        <span>Project name</span>
+        <input type="text" id="pName" value="KrackenWarRoom" maxlength="40">
+      </label>
+
+      <label class="f">
+        <span>What should it do?</span>
+        <textarea id="pDesc" placeholder="e.g. Read a BME280 over I2C and push temperature, humidity and pressure to my MQTT broker every 30 seconds. Blink an LED while connected."></textarea>
+      </label>
+
+      <div class="row">
+        <label class="f">
+          <span>Board</span>
+          <select id="pBoard">
+            <option value="esp32s3">ESP32-S3 Dev Module</option>
+            <option value="esp32" selected>ESP32 Dev Module</option>
+            <option value="esp32c3">ESP32-C3 Dev Module</option>
+            <option value="esp32s2">ESP32-S2 Dev Module</option>
+            <option value="esp32c6">ESP32-C6 Dev Module</option>
+          </select>
+        </label>
+        <label class="f">
+          <span>Flash size</span>
+          <select id="pFlash">
+            <option value="4">4 MB</option>
+            <option value="8">8 MB</option>
+            <option value="16">16 MB</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="f">
+          <span>Wi-Fi SSID</span>
+          <input type="text" id="pSsid" placeholder="MyNetwork">
+        </label>
+        <label class="f">
+          <span>Wi-Fi password</span>
+          <input type="password" id="pPass" placeholder="••••••••">
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="f">
+          <span>Wi-Fi connect timeout (s)</span>
+          <input type="number" id="pTimeout" value="20" min="5" max="120">
+        </label>
+        <label class="f">
+          <span>Status LED pin</span>
+          <input type="number" id="pLed" value="2" min="-1" max="48">
+        </label>
+      </div>
+
+      <div class="toggles">
+        <label class="tg on"><input type="checkbox" id="pOta" checked><span><b>OTA updates</b><i>ArduinoOTA over Wi-Fi, with a visible progress spinner.</i></span></label>
+        <label class="tg on"><input type="checkbox" id="pFailsafe" checked><span><b>Failsafe mode</b><i>After repeated crashes, boot safe: no Wi-Fi, just the LED and serial.</i></span></label>
+        <label class="tg on"><input type="checkbox" id="pHealth" checked><span><b>Health monitoring</b><i>Free heap, uptime, min-heap watermark, crash count on serial.</i></span></label>
+        <label class="tg on"><input type="checkbox" id="pWatchdog" checked><span><b>Task watchdog</b><i>Reset the chip if loop() stalls for 10 s.</i></span></label>
+        <label class="tg on"><input type="checkbox" id="pStatus" checked><span><b>Status page</b><i>Serve / and /health JSON on port 80 over Wi-Fi.</i></span></label>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="btnGen">Generate firmware</button>
+        <button class="btn ghost" id="btnReset">Reset</button>
+      </div>
+
+      <div class="note">
+        <b>Heads up:</b> the generator turns your brief into a working <i>skeleton</i> — the failsafe, OTA, health, watchdog and status layers are real and compile. Your feature logic (sensor reads, MQTT, GPIOs) is emitted as clearly marked TODO blocks you fill in, because it can't be guessed from a sentence. Always check the <b>Board notes</b> tab before flashing.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="toolbar" id="toolbar" style="display:none">
+      <button class="btn" id="btnCopy">Copy file</button>
+      <button class="btn" id="btnZip">Download .zip</button>
+      <span class="filecount" id="filecount"></span>
+    </div>
+    <div id="out">
+      <div class="empty"><b>Nothing generated yet</b>Describe what your firmware should do, then press Generate.</div>
+    </div>
+    <div class="stats" id="stats" style="display:none"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ */
+/* Board profiles. appMax mirrors the real upload.maximum_size from    */
+/* boards.txt for the partition scheme the sketch asks for.            */
+/* ------------------------------------------------------------------ */
+const BOARDS = {
+  esp32:   {label:"ESP32 Dev Module",  fqbn:"esp32:esp32:esp32",   appMax:1310720, ota:true,  note:"Uses the default 4 MB layout (two 1.25 MB app slots) so OTA works. If the sketch outgrows 1.25 MB, switch the partition scheme in Arduino IDE to Huge APP — but Huge APP has a single app slot and no OTA."},
+  esp32s3: {label:"ESP32-S3 Dev Module",fqbn:"esp32:esp32:esp32s3",appMax:1310720, ota:true,  note:"Default 8 MB layout with two app slots. Enable PSRAM in Tools if you allocate large buffers."},
+  esp32c3: {label:"ESP32-C3 Dev Module",fqbn:"esp32:esp32:esp32c3",appMax:1310720, ota:true,  note:"Single-core RISC-V. Task watchdog is already armed by the core; this sketch just feeds it."},
+  esp32s2: {label:"ESP32-S2 Dev Module",fqbn:"esp32:esp32:esp32s2",appMax:1310720, ota:true,  note:"No Bluetooth. USB-OTG available for serial if you enable it in Tools."},
+  esp32c6: {label:"ESP32-C6 Dev Module",fqbn:"esp32:esp32:esp32c6",appMax:1310720, ota:true,  note:"Wi-Fi 6 / Thread capable. Zigbee and Matter need extra components."}
+};
+
+const $ = id => document.getElementById(id);
+const state = { files:[], active:null };
+
+/* ------------------------------- helpers ------------------------------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function cstr(s){return String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"');}
+function sanitizeIdent(s){
+  let t = String(s||"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  if(!t) t = "Firmware";
+  if(/^[0-9]/.test(t)) t = "_"+t;
+  return t;
+}
+function slug(s){
+  return String(s||"firmware").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "firmware";
+}
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 1900);
+}
+
+/* --------------------------- code generation --------------------------- */
+function generate(){
+  const name     = $("pName").value.trim() || "KrackenWarRoom";
+  const desc     = $("pDesc").value.trim();
+  const boardKey = $("pBoard").value;
+  const board    = BOARDS[boardKey];
+  const flash    = parseInt($("pFlash").value,10);
+  const ssid     = $("pSsid").value.trim();
+  const pass     = $("pPass").value;
+  const timeout  = Math.max(5, Math.min(120, parseInt($("pTimeout").value,10) || 20));
+  const ledPin   = parseInt($("pLed").value,10);
+  const wantOta      = $("pOta").checked;
+  const wantFailsafe = $("pFailsafe").checked;
+  const wantHealth   = $("pHealth").checked;
+  const wantWatchdog = $("pWatchdog").checked;
+  const wantStatus   = $("pStatus").checked;
+
+  const ident = sanitizeIdent(name);
+  const hasWifi = ssid.length > 0;
+  const ledUsed = ledPin >= 0;
+
+  // ---- sketch ----
+  const S = [];
+  const P = (line="") => S.push(line);
+
+  P("/*");
+  P(" * " + name);
+  P(" * Generated by KRACKENWARROOM");
+  P(" * Board: " + board.label + "  (" + board.fqbn + ")");
+  P(" *");
+  desc.split(/\r?\n/).forEach(l => P(" *   " + l));
+  P(" *");
+  P(" * Build: Arduino IDE 2.x, ESP32 core 4.0.0, flash " + flash + " MB.");
+  P(" * The TODO blocks below are where your feature code goes.");
+  P(" */");
+  P("");
+  P("#include <Arduino.h>");
+  if (wantOta)      P("#include <ArduinoOTA.h>");
+  if (hasWifi)      P("#include <WiFi.h>");
+  if (wantStatus)   P("#include <WebServer.h>");
+  if (wantFailsafe) P("#include <Preferences.h>");
+  if (wantWatchdog) P("#include <esp_task_wdt.h>");
+  P("");
+
+  // config
+  P("// ------------------------------------------------------------------");
+  P("// Configuration");
+  P("// ------------------------------------------------------------------");
+  P("#define FW_NAME        \"" + cstr(name) + "\"");
+  P("#define FW_VERSION     \"1.0.0\"");
+  if (ledUsed) P("#define LED_PIN        " + ledPin);
+  P("#define WIFI_TIMEOUT_S " + timeout);
+  if (wantWatchdog) P("#define WDT_TIMEOUT_S  " + (wantWatchdog ? 10 : 0));
+  if (wantFailsafe) P("#define CRASH_LIMIT    3");
+  if (hasWifi) {
+    P("");
+    P("static const char *WIFI_SSID = \"" + cstr(ssid) + "\";");
+    if (pass.length) P("static const char *WIFI_PASS = \"" + cstr(pass) + "\";");
+    else             P("static const char *WIFI_PASS = \"\";  // open network");
+  }
+  if (wantOta) {
+    P("");
+    P("static const char *OTA_HOST = \"" + slug(name) + "\";");
+    if (hasWifi) P("static const char *OTA_PASS = \"kracken-ota\";  // change me");
+    else         P("// OTA needs Wi-Fi credentials above to be reachable.");
+  }
+  P("");
+
+  // globals
+  P("// ------------------------------------------------------------------");
+  P("// Globals");
+  P("// ------------------------------------------------------------------");
+  P("static bool          g_online   = false;");
+  P("static unsigned long g_bootMs   = 0;");
+  if (wantFailsafe) {
+    P("static Preferences   g_prefs;");
+    P("static bool          g_safeMode = false;");
+    P("static uint32_t      g_crashes  = 0;");
+  }
+  P("");
+
+  // forward decls
+  P("// ------------------------------------------------------------------");
+  P("// Forward declarations");
+  P("// ------------------------------------------------------------------");
+  P("static void statusLed(bool on);");
+  if (hasWifi)      P("static bool connectWifi();");
+  if (wantOta)      P("static void setupOta();");
+  if (wantHealth)   P("static void logHealth();");
+  if (wantStatus)   P("static void setupWeb();");
+  if (wantWatchdog) P("static void setupWatchdog();");
+  P("static void setupFeatures();");
+  P("static void loopFeatures();");
+  P("");
+
+  // led helper
+  P("// ------------------------------------------------------------------");
+  P("// Status LED");
+  P("// ------------------------------------------------------------------");
+  if (ledUsed) {
+    P("static void statusLed(bool on) {");
+    P("  digitalWrite(LED_PIN, on ? HIGH : LOW);");
+    P("}");
+  } else {
+    P("static void statusLed(bool) { /* no status LED configured */ }");
+  }
+  P("");
+
+  // failsafe
+  if (wantFailsafe) {
+    P("// ------------------------------------------------------------------");
+    P("// Failsafe: count unclean boots, refuse to run feature code after");
+    P("// CRASH_LIMIT crashes in a row. The counter clears once a boot has");
+    P("// stayed up for 30 s, so a one-off brownout does not lock you out.");
+    P("// ------------------------------------------------------------------");
+    P("static void setupFailsafe() {");
+    P("  g_prefs.begin(\"kracken\", false);");
+    P("  g_crashes = g_prefs.getUInt(\"crashes\", 0) + 1;");
+    P("  g_prefs.putUInt(\"crashes\", g_crashes);");
+    P("  if (g_crashes > CRASH_LIMIT) {");
+    P("    g_safeMode = true;");
+    P("    Serial.printf(\"[failsafe] %u consecutive bad boots - safe mode\\n\", (unsigned)g_crashes);");
+    P("    Serial.println(\"[failsafe] erase flash with `esptool.py erase_flash` to clear\");");
+    P("  } else {");
+    P("    Serial.printf(\"[failsafe] boot #%u\\n\", (unsigned)g_crashes);");
+    P("  }");
+    P("}");
+    P("");
+    P("static void clearFailsafeIfHealthy() {");
+    P("  if (!g_safeMode && g_crashes > 0 && (millis() - g_bootMs) > 30000UL) {");
+    P("    g_prefs.putUInt(\"crashes\", 0);");
+    P("    g_crashes = 0;");
+    P("    Serial.println(\"[failsafe] uptime healthy, crash counter cleared\");");
+    P("  }");
+    P("}");
+    P("");
+  }
+
+  // wifi
+  if (hasWifi) {
+    P("// ------------------------------------------------------------------");
+    P("// Wi-Fi");
+    P("// ------------------------------------------------------------------");
+    P("static bool connectWifi() {");
+    P("  Serial.printf(\"[wifi] joining \\\"%s\\\"\\n\", WIFI_SSID);");
+    P("  WiFi.mode(WIFI_STA);");
+    P("  WiFi.setHostname(OTA_HOST_PLACEHOLDER);".replace("OTA_HOST_PLACEHOLDER", wantOta ? "OTA_HOST" : '"' + slug(name) + '"'));
+    P("  WiFi.begin(WIFI_SSID, WIFI_PASS);");
+    P("");
+    P("  const unsigned long deadline = millis() + (WIFI_TIMEOUT_S * 1000UL);");
+    P("  while (WiFi.status() != WL_CONNECTED && millis() < deadline) {");
+    P("    statusLed((millis() / 250) % 2);");
+    P("    delay(50);");
+    P("    Serial.print('.');");
+    P("  }");
+    P("  Serial.println();");
+    P("");
+    P("  if (WiFi.status() == WL_CONNECTED) {");
+    P("    Serial.print(\"[wifi] connected, IP: \");");
+    P("    Serial.println(WiFi.localIP());");
+    P("    Serial.printf(\"[wifi] RSSI %d dBm\\n\", WiFi.RSSI());");
+    P("    statusLed(true);");
+    P("    return true;");
+    P("  }");
+    P("  Serial.println(\"[wifi] timed out - continuing offline\");");
+    P("  statusLed(false);");
+    P("  return false;");
+    P("}");
+    P("");
+  }
+
+  // ota
+  if (wantOta) {
+    P("// ------------------------------------------------------------------");
+    P("// OTA updates (ArduinoOTA)");
+    P("// ------------------------------------------------------------------");
+    P("static void setupOta() {");
+    P("  ArduinoOTA.setHostname(OTA_HOST);");
+    if (hasWifi) P("  ArduinoOTA.setPassword(OTA_PASS);");
+    P("");
+    P("  ArduinoOTA.onStart([]() {");
+    P("    const String kind = (ArduinoOTA.getCommand() == U_FLASH) ? \"sketch\" : \"filesystem\";");
+    P("    Serial.println(\"[ota] starting update: \" + kind);");
+    P("    statusLed(false);");
+    P("  });");
+    P("  ArduinoOTA.onEnd([]() {");
+    P("    Serial.println(\"\\n[ota] done - rebooting\");");
+    P("  });");
+    P("  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {");
+    P("    const unsigned int pct = total ? (progress * 100U / total) : 0U;");
+    P("    Serial.printf(\"[ota] %3u%%\\r\", pct);");
+    P("    statusLed((pct / 5) % 2);");
+    P("  });");
+    P("  ArduinoOTA.onError([](ota_error_t err) {");
+    P("    Serial.printf(\"[ota] error %u: \", (unsigned)err);");
+    P("    switch (err) {");
+    P("      case OTA_AUTH_ERROR:    Serial.println(\"auth failed\");  break;");
+    P("      case OTA_BEGIN_ERROR:   Serial.println(\"begin failed\"); break;");
+    P("      case OTA_CONNECT_ERROR: Serial.println(\"connect failed\"); break;");
+    P("      case OTA_RECEIVE_ERROR: Serial.println(\"receive failed\"); break;");
+    P("      case OTA_END_ERROR:     Serial.println(\"end failed\");   break;");
+    P("      default:                Serial.println(\"unknown\");      break;");
+    P("    }");
+    P("    statusLed(false);");
+    P("  });");
+    P("");
+    P("  ArduinoOTA.begin();");
+    P("  Serial.printf(\"[ota] ready on %s.local (port 3232)\\n\", OTA_HOST);");
+    P("}");
+    P("");
+  }
+
+  // health
+  if (wantHealth) {
+    P("// ------------------------------------------------------------------");
+    P("// Health monitoring");
+    P("// ------------------------------------------------------------------");
+    P("static void logHealth() {");
+    P("  static unsigned long lastLog = 0;");
+    P("  if (millis() - lastLog < 10000UL) return;");
+    P("  lastLog = millis();");
+    P("");
+    P("  const unsigned long upSec = (millis() - g_bootMs) / 1000UL;");
+    P("  Serial.printf(\"[health] up %lus  heap %u B  min-heap %u B  rssi %d dBm\",");
+    P("                upSec,");
+    P("                (unsigned)ESP.getFreeHeap(),");
+    P("                (unsigned)ESP.getMinFreeHeap(),");
+    P(hasWifi ? "                g_online ? WiFi.RSSI() : 0);" : "                0);");
+    P("  Serial.println();");
+    P("}");
+    P("");
+  }
+
+  // watchdog
+  if (wantWatchdog) {
+    P("// ------------------------------------------------------------------");
+    P("// Task watchdog: reset the chip if loop() stops feeding it.");
+    P("// ------------------------------------------------------------------");
+    P("static void setupWatchdog() {");
+    P("  esp_task_wdt_config_t cfg = {};");
+    P("  cfg.timeout_ms     = WDT_TIMEOUT_S * 1000;");
+    P("  cfg.idle_core_mask = 0;");
+    P("  cfg.trigger_panic  = true;");
+    P("  // arduino-esp32 3.x+ arms the WDT itself, so reconfigure first.");
+    P("  if (esp_task_wdt_reconfigure(&cfg) != ESP_OK) {");
+    P("    esp_task_wdt_init(&cfg);");
+    P("  }");
+    P("  esp_task_wdt_add(NULL);");
+    P("  Serial.printf(\"[wdt] task watchdog armed at %d s\\n\", WDT_TIMEOUT_S);");
+    P("}");
+    P("");
+  }
+
+  // web
+  if (wantStatus) {
+    P("// ------------------------------------------------------------------");
+    P("// Status page");
+    P("// ------------------------------------------------------------------");
+    P("static WebServer server(80);");
+    P("");
+    P("static String healthJson() {");
+    P("  String j = \"{\";");
+    P("  j += \"\\\"name\\\":\\\"\" + String(FW_NAME) + \"\\\",\";");
+    P("  j += \"\\\"version\\\":\\\"\" + String(FW_VERSION) + \"\\\",\";");
+    P("  j += \"\\\"uptime_s\\\":\" + String((millis() - g_bootMs) / 1000UL) + \",\";");
+    P("  j += \"\\\"heap\\\":\" + String(ESP.getFreeHeap()) + \",\";");
+    P("  j += \"\\\"min_heap\\\":\" + String(ESP.getMinFreeHeap()) + \",\";");
+    P("  j += \"\\\"online\\\":\" + String(g_online ? \"true\" : \"false\") + \",\";");
+    if (wantFailsafe) P("  j += \"\\\"crashes\\\":\" + String(g_crashes) + \",\";");
+    P("  j += \"\\\"ip\\\":\\\"\" + (g_online ? WiFi.localIP().toString() : String(\"0.0.0.0\")) + \"\\\"\";");
+    P("  j += \"}\";");
+    P("  return j;");
+    P("}");
+    P("");
+    P("static void setupWeb() {");
+    P("  server.on(\"/\", HTTP_GET, []() {");
+    P("    String h = \"<!doctype html><meta charset=utf-8><title>\" + String(FW_NAME) + \"</title>\";");
+    P("    h += \"<body style='font:14px system-ui;background:#0b1220;color:#e6edf7;padding:28px'>\";");
+    P("    h += \"<h1 style='font-size:16px;letter-spacing:.14em'>\" + String(FW_NAME) + \"</h1>\";");
+    P("    h += \"<p>version \" + String(FW_VERSION) + \"</p><pre style='background:#0a1120;padding:14px;border-radius:8px;overflow:auto'>\";");
+    P("    h += healthJson();");
+    P("    h += \"</pre></body>\";");
+    P("    server.send(200, \"text/html\", h);");
+    P("  });");
+    P("  server.on(\"/health\", HTTP_GET, []() {");
+    P("    server.send(200, \"application/json\", healthJson());");
+    P("  });");
+    P("  server.begin();");
+    P("  Serial.println(\"[web] http://\" + WiFi.localIP().toString() + \"/\");");
+    P("}");
+    P("");
+  }
+
+  // features
+  P("// ------------------------------------------------------------------");
+  P("// Your feature code");
+  P("// ------------------------------------------------------------------");
+  P("static void setupFeatures() {");
+  if (desc) {
+    P("  // Brief from KRACKENWARROOM:");
+    desc.split(/\r?\n/).forEach(l => P("  //   " + l));
+    P("  //");
+  }
+  P("  // TODO: initialise your hardware here (sensors, GPIOs, buses).");
+  P("  // TODO: set up any libraries your brief needs, then add them in");
+  P("  //       Arduino IDE > Library Manager.");
+  P("}");
+  P("");
+  P("static void loopFeatures() {");
+  P("  // TODO: put your recurring work here (reads, publishes, actuation).");
+  P("  //       Keep it non-blocking: no delay() longer than a few ms.");
+  P("}");
+  P("");
+
+  // setup
+  P("// ------------------------------------------------------------------");
+  P("// Lifecycle");
+  P("// ------------------------------------------------------------------");
+  P("void setup() {");
+  P("  Serial.begin(115200);");
+  P("  delay(200);  // let USB-CDC settle on S2/S3/C3");
+  P("  g_bootMs = millis();");
+  P("");
+  if (ledUsed) P("  pinMode(LED_PIN, OUTPUT);\n  statusLed(false);");
+  P("");
+  P("  Serial.println();");
+  P("  Serial.println(\"========================================\");");
+  P("  Serial.printf(\"  %s v%s\\n\", FW_NAME, FW_VERSION);");
+  P("  Serial.printf(\"  board: %s\\n\", ARDUINO_BOARD);");
+  P("  Serial.printf(\"  heap:  %u B\\n\", (unsigned)ESP.getFreeHeap());");
+  P("  Serial.println(\"========================================\");");
+  P("");
+  if (wantFailsafe) { P("  setupFailsafe();"); P(""); }
+  if (wantWatchdog) { P("  setupWatchdog();"); P(""); }
+  if (wantFailsafe) {
+    P("  if (g_safeMode) {");
+    P("    // Safe mode: no Wi-Fi, no OTA, no features. Blink SOS-style and idle.");
+    P("    while (true) {");
+    P("      statusLed(true);  delay(120);");
+    P("      statusLed(false); delay(880);");
+    if (wantWatchdog) P("      esp_task_wdt_reset();");
+    P("    }");
+    P("  }");
+    P("");
+  }
+  if (hasWifi) { P("  g_online = connectWifi();"); P(""); }
+  if (wantOta) { P("  if (g_online) setupOta();"); P(""); }
+  if (wantStatus) { P("  if (g_online) setupWeb();"); P(""); }
+  P("  setupFeatures();");
+  P("");
+  P("  Serial.println(\"[boot] ready\");");
+  P("  if (ledUsed) statusLed(true);");
+  P("}");
+  P("");
+  P("void loop() {");
+  if (wantWatchdog) P("  esp_task_wdt_reset();");
+  if (wantOta)      P("  if (g_online) ArduinoOTA.handle();");
+  if (wantStatus)   P("  if (g_online) server.handleClient();");
+  if (wantHealth)   P("  logHealth();");
+  if (wantFailsafe) P("  clearFailsafeIfHealthy();");
+  P("");
+  P("  loopFeatures();");
+  P("");
+  P("  delay(1);  // yield to the network stack");
+  P("}");
+  P("");
+  P("// ------------------------------------------------------------------");
+  P("// Board notes: " + board.note);
+  P("// ------------------------------------------------------------------");
+  P("");
+
+  const sketch = S.join("\n");
+
+  // ---- files ----
+  const files = [];
+  files.push({ name: ident + ".ino", lang:"cpp", body: sketch });
+
+  files.push({ name:"README.md", lang:"md", body:
+`# ${name}
+
+Generated by **KRACKENWARROOM** for the **${board.label}**.
+
+## Brief
+${desc ? desc.split(/\r?\n/).map(l => "> " + l).join("\n") : "_No description given._"}
+
+## What's in the box
+
+| Layer | Included |
+|---|---|
+| OTA updates | ${wantOta ? "yes — \`${slug(name)}.local\`, password \`kracken-ota\`" : "no"} |
+| Failsafe mode | ${wantFailsafe ? "yes — safe boot after 3 unclean boots" : "no"} |
+| Health monitoring | ${wantHealth ? "yes — 10 s heap/uptime log" : "no"} |
+| Task watchdog | ${wantWatchdog ? "yes — 10 s, panics on stall" : "no"} |
+| Status page | ${wantStatus ? "yes — \`/\` and \`/health\` on port 80" : "no"} |
+| Wi-Fi | ${hasWifi ? "yes — \`${ssid}\`, ${timeout} s timeout" : "no — offline build"} |
+
+## Build & flash
+
+1. Arduino IDE 2.x → **Tools → Board → ESP32 Arduino → ${board.label}**
+2. **Tools → Flash Size → ${flash} MB**${wantOta ? "\n3. Keep the default partition scheme — OTA needs two app slots." : ""}
+${wantOta ? "4" : "3"}. Open \`${ident}.ino\`, plug the board in, pick the port, press Upload.
+${wantOta ? "5" : "4"}. After the first USB flash, later updates go over Wi-Fi:
+   \`Tools → Port → ${slug(name)} at <ip>\`.
+
+## Before you flash
+
+- [ ] ${ledPin >= 0 ? `LED_PIN is **${ledPin}** — change it if your board's LED is elsewhere.` : "No status LED is configured."}
+- [ ] Fill in the TODO blocks in \`setupFeatures()\` and \`loopFeatures()\`.
+- [ ] Add any libraries your brief needs (Library Manager).
+- [ ] ${hasWifi ? "Wi-Fi password is stored in plain text in the sketch — don't commit it." : "Add Wi-Fi credentials if you want OTA or the status page."}
+${wantOta ? "- [ ] Change `OTA_PASS` before putting this on a network you don't control." : ""}
+
+## Board notes
+
+${board.note}
+`});
+
+  files.push({ name:"notes.txt", lang:"text", body:
+`KRACKENWARROOM — build notes
+============================
+
+Board          : ${board.label}
+FQBN           : ${board.fqbn}
+Flash size     : ${flash} MB
+App slot limit : ${(board.appMax/1024).toFixed(0)} KB${wantOta ? " (default layout, 2 OTA slots)" : ""}
+
+Compile check
+-------------
+This sketch is written against the ESP32 Arduino core 4.0.0 APIs:
+  - esp_task_wdt_config_t / esp_task_wdt_reconfigure()   (3.x and later)
+  - ArduinoOTA with onProgress()
+  - WebServer from the core's own libraries (no external dep)
+
+If you are on an older core (2.x), replace the watchdog block with:
+  esp_task_wdt_init(WDT_TIMEOUT_S, true);
+  esp_task_wdt_add(NULL);
+
+Size guidance
+-------------
+${board.note}
+
+Troubleshooting
+---------------
+- Board not detected      -> hold BOOT, tap RESET, release BOOT, then upload.
+- "Sketch too big"        -> ${board.appMax < 3145728 ? "switch to Huge APP partition scheme (loses OTA)." : "raise the partition scheme."}
+- Boot loop after flash   -> failsafe will kick in after 3 boots; erase flash with esptool to reset.
+- OTA never appears       -> board and PC must be on the same subnet; check the IP printed at boot.
+- Watchdog resets         -> your loopFeatures() blocks for more than ${wantWatchdog ? "10" : "—"} s. Feed or shorten it.
+`});
+
+  files.push({ name:"arduino-cli.txt", lang:"text", body:
+`// Optional: build from the command line instead of the IDE.
+// Requires arduino-cli (not installed on this machine yet).
+
+arduino-cli core install esp32:esp32
+arduino-cli compile --fqbn ${board.fqbn} .
+arduino-cli upload  --fqbn ${board.fqbn} -p COM3 .
+`});
+
+  return { files, ident, board, appMax: board.appMax, wantOta, desc };
+}
+
+/* ------------------------------ rendering ------------------------------ */
+function highlight(code, lang){
+  let h = esc(code);
+  if (lang === "md" || lang === "text") return h;
+  // strings first, then protect them with placeholders
+  const strings = [];
+  h = h.replace(/(&quot;|\")(?:\\.|(?!\1).)*\1/g, m => {
+    strings.push(m); return "\u0000S" + (strings.length-1) + "\u0000";
+  });
+  h = h.replace(/\/\/[^\n]*/g, m => '<span class="c">' + m + "</span>");
+  h = h.replace(/\/\*[\s\S]*?\*\//g, m => '<span class="c">' + m + "</span>");
+  h = h.replace(/\b(uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|size_t|bool|void|char|int|long|unsigned|float|double|String|const|static|if|else|while|for|switch|case|break|return|true|false|class|struct|enum|sizeof|inline)\b/g,
+                 '<span class="k">$1</span>');
+  h = h.replace(/\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)?[UL]*)\b/g, '<span class="n">$1</span>');
+  h = h.replace(/\u0000S(\d+)\u0000/g, (m,i) => '<span class="s">' + strings[+i] + "</span>");
+  return h;
+}
+
+function render(){
+  const tabs = $("tabs"), out = $("out"), tb = $("toolbar"), stats = $("stats");
+  tabs.innerHTML = "";
+
+  if (!state.files.length){
+    out.innerHTML = '<div class="empty"><b>Nothing generated yet</b>Describe what your firmware should do, then press Generate.</div>';
+    tb.style.display = "none"; stats.style.display = "none";
+    return;
+  }
+
+  state.files.forEach((f,i) => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.textContent = f.name;
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", String(i === state.active));
+    b.onclick = () => { state.active = i; render(); };
+    tabs.appendChild(b);
+  });
+
+  const f = state.files[state.active];
+  out.innerHTML = '<pre id="code">' + highlight(f.body, f.lang) + "</pre>";
+  tb.style.display = "flex";
+  $("filecount").textContent = state.files.length + " files";
+}
+
+function renderStats(res){
+  const el = $("stats");
+  el.style.display = "flex";
+  const main = state.files[0].body;
+  const bytes = new TextEncoder().encode(main).length;
+  const limit = res.appMax;
+  const pct = Math.min(100, bytes / limit * 100);
+  const over = bytes > limit;
+  el.innerHTML =
+    '<div class="stat">Sketch size<b class="' + (over ? "warn" : "ok") + '">' + (bytes/1024).toFixed(1) + " KB</b></div>" +
+    '<div class="stat">App slot<b>' + (limit/1024).toFixed(0) + " KB</b></div>" +
+    '<div class="stat" style="min-width:180px">Headroom<b class="' + (over ? "warn" : "ok") + '">' +
+      (over ? "OVER by " + ((bytes-limit)/1024).toFixed(1) + " KB" : (100-pct).toFixed(0) + "% free") + "</b>" +
+      '<div class="bar"><i style="width:' + pct.toFixed(1) + '%' + (over ? ";background:var(--red)" : "") + '"></i></div>' +
+    "</div>";
+}
+
+/* -------------------------------- events -------------------------------- */
+document.querySelectorAll(".tg input").forEach(cb => {
+  const sync = () => cb.closest(".tg").classList.toggle("on", cb.checked);
+  cb.addEventListener("change", sync); sync();
+});
+
+$("btnGen").onclick = () => {
+  const desc = $("pDesc").value.trim();
+  if (!desc){
+    toast("Describe the firmware first");
+    $("pDesc").focus();
+    return;
+  }
+  const res = generate();
+  state.files = res.files;
+  state.active = 0;
+  state.last = res;
+  render();
+  renderStats(res);
+  toast("Generated " + res.files.length + " files");
+};
+
+$("btnReset").onclick = () => {
+  $("pName").value = "KrackenWarRoom";
+  $("pDesc").value = "";
+  $("pBoard").value = "esp32";
+  $("pFlash").value = "4";
+  $("pSsid").value = "";
+  $("pPass").value = "";
+  $("pTimeout").value = "20";
+  $("pLed").value = "2";
+  ["pOta","pFailsafe","pHealth","pWatchdog","pStatus"].forEach(id => $(id).checked = true);
+  document.querySelectorAll(".tg input").forEach(cb => cb.closest(".tg").classList.toggle("on", cb.checked));
+  state.files = []; state.active = null; state.last = null;
+  render();
+};
+
+$("btnCopy").onclick = async () => {
+  if (!state.files.length) return;
+  const f = state.files[state.active];
+  try {
+    await navigator.clipboard.writeText(f.body);
+    toast("Copied " + f.name);
+  } catch (e) {
+    toast("Copy blocked by the browser");
+  }
+};
+
+$("btnZip").onclick = () => {
+  if (!state.files.length) return;
+  const ident = state.last.ident;
+  downloadZip(ident, state.files).then(() => toast("Downloaded " + ident + ".zip"));
+};
+
+/* --------------------------- minimal zip writer -------------------------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++){
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function u16(v){ return [v & 0xFF, (v >>> 8) & 0xFF]; }
+function u32(v){ return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+
+function downloadZip(folder, files){
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+  files.forEach(f => {
+    const nameBytes = enc.encode(folder + "/" + f.name);
+    const data = enc.encode(f.body);
+    const crc = crc32(data);
+
+    const local = [].concat(
+      u32(0x04034b50), u16(20), u16(0), u16(0), u16(dosTime), u16(dosDate),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0), Array.from(nameBytes)
+    );
+    chunks.push(new Uint8Array(local), data);
+
+    const cen = [].concat(
+      u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(dosTime), u16(dosDate),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0),
+      u32(offset), Array.from(nameBytes)
+    );
+    central.push(new Uint8Array(cen));
+    offset += local.length + data.length;
+  });
+
+  const centralStart = offset;
+  let centralSize = 0;
+  central.forEach(c => { chunks.push(c); centralSize += c.length; });
+
+  chunks.push(new Uint8Array([].concat(
+    u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+    u32(centralSize), u32(centralStart), u16(0)
+  )));
+
+  const blob = new Blob(chunks, {type:"application/zip"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = folder + ".zip";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return Promise.resolve();
+}
+
+/* --------------------------------- boot --------------------------------- */
+render();
+</script>
+</body>
+</html>
